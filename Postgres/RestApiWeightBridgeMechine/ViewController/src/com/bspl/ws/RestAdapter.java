@@ -1004,8 +1004,7 @@ public class RestAdapter {
                 conn = obj.getConnection();
                 stmt = conn.createStatement();
                 query =
-                    "SELECT * FROM vw_weighing_bridge_penddoc where vehicle_no ='" + vechileNo + "' and trolley_no='" +
-                    trolly + "'";
+                    "SELECT * FROM vw_weighing_bridge_penddoc where UPPER(vehicle_no) =UPPER('"+ vechileNo.trim() +"') and  UPPER(trolley_no)=UPPER('"+ trolly.trim()+"')";
                 System.out.println("query--" + query);
 
                 ResultSet rs = stmt.executeQuery(query);

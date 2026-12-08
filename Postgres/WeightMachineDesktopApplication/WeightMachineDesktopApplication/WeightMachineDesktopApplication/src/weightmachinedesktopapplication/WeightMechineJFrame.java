@@ -3004,7 +3004,7 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
             con.setRequestProperty("Accept", "application/json");
             con.setDoOutput(true);
             String jsonInputString =
-                "{\"vechileNo\":\"" + TXT_VechileNo.getText() + "\",\"trolly\":\"" + TXT_TrollyNo.getText() + "\"}";
+                "{\"vechileNo\":\"" + TXT_VechileNo.getText().trim().toUpperCase() + "\",\"trolly\":\"" + TXT_TrollyNo.getText().trim().toUpperCase() + "\"}";
             try (OutputStream os = con.getOutputStream()) {
                 byte[] input = jsonInputString.getBytes("utf-8");
                 os.write(input, 0, input.length);
