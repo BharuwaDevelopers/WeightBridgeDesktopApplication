@@ -1463,13 +1463,12 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
 
     private void BtnSubmitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSubmitActionPerformed
 
-        if (TXT_TokenNo.getText().isEmpty() || TXT_TokenNo.getText() == null || TXT_TokenNo.getText() == "") {
+        if (isBlank(TXT_TokenNo.getText())) {
             JOptionPane.showMessageDialog(null, "Token number not found.", "Message", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        if (vechileNumberFromDb.trim().equalsIgnoreCase(TXT_VechileNo.getText().trim())) {
-
-        } else {
+        if (vechileNumberFromDb == null ||
+            !vechileNumberFromDb.trim().equalsIgnoreCase(safeTrim(TXT_VechileNo.getText()))) {
             JOptionPane.showMessageDialog(null, "This vehicle number doesn't match the token number ", "Message",
                                           JOptionPane.INFORMATION_MESSAGE);
             onLoad();
@@ -1484,13 +1483,15 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
             return;
         }
 
-        if (TXT_GrossWeight.getText().equalsIgnoreCase("0") && TXT_TareWeight.getText().equalsIgnoreCase("0")) {
+        if ("0".equalsIgnoreCase(safeTrim(TXT_GrossWeight.getText())) &&
+            "0".equalsIgnoreCase(safeTrim(TXT_TareWeight.getText()))) {
             JOptionPane.showMessageDialog(null, "Gross Weight/Tare Weight 0", "Message",
                                           JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
-        if (Integer.parseInt(TXT_NetWeight.getText()) < 0) {
+        Integer netWeight = parseWeightValue(TXT_NetWeight.getText());
+        if (netWeight == null || netWeight < 0) {
             String message = "Net Weight must be greater than zero.";
             JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
             return;
@@ -1498,54 +1499,51 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
 
         // For QC testing comment
         if (comPoartMechineConnection("SaveBtn").equalsIgnoreCase("N")) {
-            String message = "Weight-bridge weight not match.";
-            JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         try {
-            if (TXT_GrossWeight.getText() == "0") {
-                if (!ftTereWeight.equalsIgnoreCase("0")) {
-                    if (TXT_TareWeight.getText() != "0") {
-                        int margin = 1000;
-                        int tareWeight = Integer.valueOf(TXT_TareWeight.getText());
-                        int oldTareWeight = Integer.parseInt(ftTereWeight);
-
-                        if (tareWeight > oldTareWeight + margin || tareWeight < oldTareWeight - margin) {
-                            String message = "Difference is more than 1000 KGs.";
-                            JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
-                            return;
-                        }
+            if ("0".equals(safeTrim(TXT_GrossWeight.getText())) &&
+                !"0".equalsIgnoreCase(safeTrim(ftTereWeight)) &&
+                !"0".equals(safeTrim(TXT_TareWeight.getText()))) {
+                Integer tareWeight = parseWeightValue(TXT_TareWeight.getText());
+                Integer oldTareWeight = parseWeightValue(ftTereWeight);
+                if (tareWeight != null && oldTareWeight != null) {
+                    int margin = 1000;
+                    if (tareWeight > oldTareWeight + margin || tareWeight < oldTareWeight - margin) {
+                        String message = "Difference is more than 1000 KGs.";
+                        JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
+                        return;
                     }
                 }
             }
         } catch (Exception ex) {
             ex.printStackTrace();
         }
-        if (compVechileType.equalsIgnoreCase("N")) {
-            if (TXT_Charge.getText() == "0" || TXT_Charge.getText().equalsIgnoreCase("0")) {
+        if ("N".equalsIgnoreCase(compVechileType)) {
+            if ("0".equalsIgnoreCase(safeTrim(TXT_Charge.getText()))) {
                 String message = "This vehicle outside charge is applied, please select vehicle type.";
                 //   JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
                 //  return;
             }
         }
-        System.out.println("ComboBoxChargeApplied.getSelectedItem().toString()--" +
-                           ComboBoxChargeApplied.getSelectedItem().toString());
-        if (chargeApplied.equalsIgnoreCase("N") && compVechileType.equalsIgnoreCase("N") &&
-            ComboBoxChargeApplied.getSelectedItem().toString() != "Yes") {
-            if (TXT_REMARKS.getText().trim().isEmpty()) {
+        String chargeApplicableSelected = String.valueOf(ComboBoxChargeApplied.getSelectedItem());
+        System.out.println("ComboBoxChargeApplied.getSelectedItem().toString()--" + chargeApplicableSelected);
+        if ("N".equalsIgnoreCase(chargeApplied) && "N".equalsIgnoreCase(compVechileType) &&
+            !"Yes".equalsIgnoreCase(chargeApplicableSelected)) {
+            if (isBlank(TXT_REMARKS.getText())) {
                 JOptionPane.showMessageDialog(null, "Please Enter Remark", "Message", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
         }
         // JOptionPane.showMessageDialog(null, "valuueueueu----3", "Message", JOptionPane.INFORMATION_MESSAGE);
         String selectedItem = (String) VechileTypejComboBox.getSelectedItem();
-        if (selectedItem.equalsIgnoreCase("Please Select")) {
+        if (selectedItem == null || selectedItem.equalsIgnoreCase("Please Select")) {
             JOptionPane.showMessageDialog(null, "please select vehicle type", "Message",
                                           JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         // JOptionPane.showMessageDialog(null, "valuueueueu----4", "Message", JOptionPane.INFORMATION_MESSAGE);
-        if (TXT_Part.getText().trim().isEmpty()) {
+        if (isBlank(TXT_Part.getText())) {
             JOptionPane.showMessageDialog(null, "Please Enter Party Details", "Message",
                                           JOptionPane.INFORMATION_MESSAGE);
             return;
@@ -1557,19 +1555,21 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         //    }
         // JOptionPane.showMessageDialog(null, "valuueueueu----6", "Message", JOptionPane.INFORMATION_MESSAGE);
         // System.out.println("vechileCode----" + vechileCode);
-        if (vechileCode == null || vechileCode == "" || ("").equals(vechileCode)) {
+        if (isBlank(vechileCode)) {
             String vechileType = (String) VechileTypejComboBox.getSelectedItem();
             System.out.println("vechileType---333---" + vechileType);
             //            String codeValue = itemCodeList.stream().filter(item -> item.getKey().equals(vechileType)) // Filter based on the key
             //                .map(Item::getValue).findFirst().orElse(null);
             String codeValue = null;
             try {
-                codeValue = oncallApiVehicleTypeSubCode(vechileType);
+                codeValue = fetchVehicleTypeSubCode(vechileType);
                 System.out.println("codeValue from api--" + codeValue);
-            } catch (JSONException e) {
+            } catch (IOException | JSONException e) {
+                showApiErrorDialog("Failed to fetch vehicle code", e);
+                return;
             }
             System.out.println("codeValue----5555---" + codeValue);
-            if (codeValue == null || codeValue == "" || codeValue.isEmpty() || ("").equals(codeValue)) {
+            if (isBlank(codeValue)) {
                 JOptionPane.showMessageDialog(null, "Vehicle Code not Found", "Message",
                                               JOptionPane.INFORMATION_MESSAGE);
                 return;
@@ -1578,14 +1578,14 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
             }
             System.out.println("vechileCode----" + vechileCode);
         }
-        if (TXT_SlipNo.getText().trim().isEmpty() || TXT_SlipNo.getText().trim() == null ||
-            TXT_SlipNo.getText().trim() == "" || TXT_SlipNo.getText().equalsIgnoreCase("0")) {
+        String slipNoText = safeTrim(TXT_SlipNo.getText());
+        if (slipNoText.isEmpty() || slipNoText.equalsIgnoreCase("0")) {
 
             //  insertdateCallApi();
 
             //for tempory comment via shubham
 
-            if (vechileTypeSubCode.equalsIgnoreCase(vechileCode)) {
+            if (vechileTypeSubCode != null && vechileTypeSubCode.equalsIgnoreCase(vechileCode)) {
                 insertdateCallApi();
             } else {
                 JOptionPane.showMessageDialog(null,
@@ -1597,8 +1597,8 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
 
         } else {
             System.out.println("compVechileType---" + compVechileType);
-            if (chargeApplied.equalsIgnoreCase("N") && compVechileType.equalsIgnoreCase("N")) {
-                if (TXT_REMARKS.getText().trim().isEmpty()) {
+            if ("N".equalsIgnoreCase(chargeApplied) && "N".equalsIgnoreCase(compVechileType)) {
+                if (isBlank(TXT_REMARKS.getText())) {
                     JOptionPane.showMessageDialog(null, "Please Enter Remark", "Message",
                                                   JOptionPane.INFORMATION_MESSAGE);
                     return;
@@ -1606,17 +1606,20 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
             }
             // tare and gross value is equal than bypass it
             // if (Integer.parseInt(TXT_TareWeight.getText()) == Integer.parseInt(TXT_GrossWeight.getText()))
-            int grossWeight = Integer.valueOf(TXT_GrossWeight.getText().toString());
-            Integer tareWeight = Integer.valueOf(TXT_TareWeight.getText().toString());
-            if (tareWeight == grossWeight) {
-
-            } else {
-                if (Integer.parseInt(TXT_NetWeight.getText()) <= 0) {
+            Integer grossWeight = parseWeightValue(TXT_GrossWeight.getText());
+            Integer tareWeight = parseWeightValue(TXT_TareWeight.getText());
+            if (grossWeight == null || tareWeight == null) {
+                JOptionPane.showMessageDialog(null, "Invalid Gross/Tare weight.", "Message",
+                                              JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            if (!tareWeight.equals(grossWeight)) {
+                if (netWeight <= 0) {
                     String message = "Net weight is should be greater than 0";
                     JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
                     return;
                 } else {
-                    if (TXT_Product.getText().trim().isEmpty()) {
+                    if (isBlank(TXT_Product.getText())) {
                         JOptionPane.showMessageDialog(null, "Please Enter Product Details", "Message",
                                                       JOptionPane.INFORMATION_MESSAGE);
                         return;
@@ -1625,14 +1628,12 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
             }
             //  updatedateCallApi();
             // For Shubhma commment
-            if (vechileTypeSubCode.equalsIgnoreCase(vechileCode)) {
-                if (ComboBoxMaintenance.getSelectedItem().toString().equalsIgnoreCase("NO")) {
-                    if (checkGate2Flage != null) {
-                        if (checkGate2Flage.equalsIgnoreCase("NA")) {
-                            JOptionPane.showMessageDialog(null, "This vehicle was not found in gate entry records.",
-                                                          "Message", JOptionPane.INFORMATION_MESSAGE);
-                            return;
-                        }
+            if (vechileTypeSubCode != null && vechileTypeSubCode.equalsIgnoreCase(vechileCode)) {
+                if ("NO".equalsIgnoreCase(String.valueOf(ComboBoxMaintenance.getSelectedItem()))) {
+                    if ("NA".equalsIgnoreCase(checkGate2Flage)) {
+                        JOptionPane.showMessageDialog(null, "This vehicle was not found in gate entry records.",
+                                                      "Message", JOptionPane.INFORMATION_MESSAGE);
+                        return;
                     }
                 }
                 updatedateCallApi();
@@ -1648,149 +1649,113 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
 
     public void insertdateCallApi() {
         try {
-            //quality
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/insert");
-            //Production
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/insert");
-            String urlValue = url_string + "RestApiWeightBridge/resources/insert";
-            URL url = new URL(urlValue);
-            HttpURLConnection con = (HttpURLConnection) url.openConnection();
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Content-Type", "application/json");
-            con.setRequestProperty("Accept", "application/json");
-            con.setDoOutput(true);
+            Integer grossWeight = parseWeightValue(TXT_GrossWeight.getText());
+            Integer tareWeight = parseWeightValue(TXT_TareWeight.getText());
+            Integer netWeight = parseWeightValue(TXT_NetWeight.getText());
+            if (grossWeight == null || tareWeight == null || netWeight == null) {
+                JOptionPane.showMessageDialog(null, "Invalid weight values. Cannot save.", "Error",
+                                              JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
             JsonObject jsonObject = new JsonObject();
             jsonObject.addProperty("slip_no", "0");
-            jsonObject.addProperty("machine_no", TXT_Machine.getText().toUpperCase());
-            jsonObject.addProperty("token_no", TXT_TokenNo.getText().toUpperCase());
-            jsonObject.addProperty("process_code", TXT_Process.getText().toUpperCase());
-            jsonObject.addProperty("vehicle_no", TXT_VechileNo.getText().toUpperCase().trim());
-            jsonObject.addProperty("veh_type_code", vechileCode);
-            jsonObject.addProperty("rc_no", TXT_RC_NO.getText());
-            int grossWeight = Integer.parseInt(TXT_GrossWeight.getText());
+            jsonObject.addProperty("machine_no", safeUpper(TXT_Machine.getText()));
+            jsonObject.addProperty("token_no", safeUpper(TXT_TokenNo.getText()));
+            jsonObject.addProperty("process_code", safeUpper(TXT_Process.getText()));
+            jsonObject.addProperty("vehicle_no", safeTrim(TXT_VechileNo.getText()).toUpperCase());
+            jsonObject.addProperty("veh_type_code", safeTrim(vechileCode));
+            jsonObject.addProperty("rc_no", safeRaw(TXT_RC_NO.getText()));
             jsonObject.addProperty("gross_weight", grossWeight);
-            int tareWeight = Integer.parseInt(TXT_TareWeight.getText());
             jsonObject.addProperty("tere_weight", tareWeight);
-            int netWeight = Integer.parseInt(TXT_NetWeight.getText());
             jsonObject.addProperty("net_weight", netWeight);
-            jsonObject.addProperty("entered_by", userNamevalue.toUpperCase());
-            jsonObject.addProperty("final_entered_by", TXT_FinealEnterBy.getText().toUpperCase());
-            jsonObject.addProperty("trolley_no", TXT_TrollyNo.getText());
-            jsonObject.addProperty("charge", TXT_Charge.getText());
-            jsonObject.addProperty("charge_applicable", ComboBoxChargeApplied.getSelectedItem().toString());
-            jsonObject.addProperty("party", TXT_Part.getText().toUpperCase().trim());
-            jsonObject.addProperty("product", TXT_Product.getText().toUpperCase().trim());
-            jsonObject.addProperty("gate_entry_number", TXT_GateEntry.getText().toUpperCase());
-            jsonObject.addProperty("remarks", TXT_REMARKS.getText().toUpperCase());
-            if (TXT_CreateBy.getText() == null || TXT_CreateBy.getText().isEmpty()) {
+            jsonObject.addProperty("entered_by", safeUpper(userNamevalue));
+            jsonObject.addProperty("final_entered_by", safeUpper(TXT_FinealEnterBy.getText()));
+            jsonObject.addProperty("trolley_no", safeRaw(TXT_TrollyNo.getText()));
+            jsonObject.addProperty("charge", safeRaw(TXT_Charge.getText()));
+            jsonObject.addProperty("charge_applicable", String.valueOf(ComboBoxChargeApplied.getSelectedItem()));
+            jsonObject.addProperty("party", safeTrim(TXT_Part.getText()).toUpperCase());
+            jsonObject.addProperty("product", safeTrim(TXT_Product.getText()).toUpperCase());
+            jsonObject.addProperty("gate_entry_number", safeUpper(TXT_GateEntry.getText()));
+            jsonObject.addProperty("remarks", safeUpper(TXT_REMARKS.getText()));
+            if (isBlank(TXT_CreateBy.getText())) {
                 TXT_CreateBy.setText(userNamevalue);
             }
-            jsonObject.addProperty("created_by", userNamevalue.toUpperCase());
-            jsonObject.addProperty("unit_cd", unitCode);
+            jsonObject.addProperty("created_by", safeUpper(userNamevalue));
+            jsonObject.addProperty("unit_cd", safeRaw(unitCode));
             jsonObject.addProperty("wt_type", wt_type);
-            jsonObject.addProperty("maintance", ComboBoxMaintenance.getSelectedItem().toString());
+            jsonObject.addProperty("maintance", String.valueOf(ComboBoxMaintenance.getSelectedItem()));
 
-            try (OutputStream os = con.getOutputStream()) {
-                byte[] input = jsonObject.toString().getBytes("utf-8");
-                os.write(input, 0, input.length);
-            }
-            try (BufferedReader bufferedReader =
-                 new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
-                StringBuilder stringBuilder = new StringBuilder();
-                String responseLine = null;
-                while ((responseLine = bufferedReader.readLine()) != null) {
-                    stringBuilder.append(responseLine.trim());
-                }
-                JSONObject responseObject = new JSONObject(stringBuilder.toString());
+            String responseText =
+                executeHttpRequest("RestApiWeightBridge/resources/insert", "POST", jsonObject.toString());
+            JSONObject responseObject = new JSONObject(responseText);
 
-                int status = responseObject.getInt("statusCode");
-                String message = responseObject.getString("message");
+            int status = responseObject.getInt("statusCode");
+            String message = responseObject.optString("message", "Unable to save weight entry.");
 
-                if (status == 200) {
-                    String SlipNojson = responseObject.getString("slipNo");
-                    JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
-                    TXT_SlipNo.setText(SlipNojson);
-                    forPrint();
-                    resetValue();
-                } else {
-                    JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
-                }
+            if (status == 200) {
+                String SlipNojson = responseObject.getString("slipNo");
+                JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
+                TXT_SlipNo.setText(SlipNojson);
+                forPrint();
+                resetValue();
+            } else {
+                JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
             }
         } catch (Exception ex) {
-            ex.printStackTrace();
+            showApiErrorDialog("Failed to save weight entry", ex);
         }
     }
 
     public void updatedateCallApi() {
         try {
-            //quality
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/update");
-            //prd
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/update");
-            String urlValue = url_string + "RestApiWeightBridge/resources/update";
-            URL url = new URL(urlValue);
-            HttpURLConnection con = (HttpURLConnection) url.openConnection();
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Content-Type", "application/json");
-            con.setRequestProperty("Accept", "application/json");
-            con.setDoOutput(true);
-            JsonObject jsonObject = new JsonObject();
-            jsonObject.addProperty("slip_no", TXT_SlipNo.getText());
-            jsonObject.addProperty("process_code", TXT_Process.getText().toUpperCase());
-            jsonObject.addProperty("veh_type_code", vechileCode);
-            jsonObject.addProperty("rc_no", TXT_RC_NO.getText());
-            jsonObject.addProperty("gross_weight", TXT_GrossWeight.getText());
-            jsonObject.addProperty("tere_weight", TXT_TareWeight.getText());
-            jsonObject.addProperty("net_weight", TXT_NetWeight.getText());
-            jsonObject.addProperty("final_entered_by", TXT_FinealEnterBy.getText().toUpperCase());
-            jsonObject.addProperty("trolley_no", TXT_TrollyNo.getText());
-            jsonObject.addProperty("charge", TXT_Charge.getText());
-            jsonObject.addProperty("charge_applicable", ComboBoxChargeApplied.getSelectedItem().toString());
-            jsonObject.addProperty("party", TXT_Part.getText().toUpperCase().trim());
-            jsonObject.addProperty("product", TXT_Product.getText().toUpperCase().trim());
-            jsonObject.addProperty("remarks", TXT_REMARKS.getText().toUpperCase());
-            jsonObject.addProperty("maintance", ComboBoxMaintenance.getSelectedItem().toString());
-
-            try (OutputStream outputStream = con.getOutputStream()) {
-                byte[] bytes = jsonObject.toString().getBytes("utf-8");
-                outputStream.write(bytes, 0, bytes.length);
+            Integer grossWeight = parseWeightValue(TXT_GrossWeight.getText());
+            Integer tareWeight = parseWeightValue(TXT_TareWeight.getText());
+            Integer netWeight = parseWeightValue(TXT_NetWeight.getText());
+            if (grossWeight == null || tareWeight == null || netWeight == null) {
+                JOptionPane.showMessageDialog(null, "Invalid weight values. Cannot update.", "Error",
+                                              JOptionPane.ERROR_MESSAGE);
+                return;
             }
-            try (BufferedReader bufferedReader =
-                 new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
-                StringBuilder stringBuilder = new StringBuilder();
-                String responseLine = null;
-                while ((responseLine = bufferedReader.readLine()) != null) {
-                    stringBuilder.append(responseLine.trim());
+
+            JsonObject jsonObject = new JsonObject();
+            jsonObject.addProperty("slip_no", safeRaw(TXT_SlipNo.getText()));
+            jsonObject.addProperty("process_code", safeUpper(TXT_Process.getText()));
+            jsonObject.addProperty("veh_type_code", safeTrim(vechileCode));
+            jsonObject.addProperty("rc_no", safeRaw(TXT_RC_NO.getText()));
+            jsonObject.addProperty("gross_weight", safeTrim(TXT_GrossWeight.getText()));
+            jsonObject.addProperty("tere_weight", safeTrim(TXT_TareWeight.getText()));
+            jsonObject.addProperty("net_weight", safeTrim(TXT_NetWeight.getText()));
+            jsonObject.addProperty("final_entered_by", safeUpper(TXT_FinealEnterBy.getText()));
+            jsonObject.addProperty("trolley_no", safeRaw(TXT_TrollyNo.getText()));
+            jsonObject.addProperty("charge", safeRaw(TXT_Charge.getText()));
+            jsonObject.addProperty("charge_applicable", String.valueOf(ComboBoxChargeApplied.getSelectedItem()));
+            jsonObject.addProperty("party", safeTrim(TXT_Part.getText()).toUpperCase());
+            jsonObject.addProperty("product", safeTrim(TXT_Product.getText()).toUpperCase());
+            jsonObject.addProperty("remarks", safeUpper(TXT_REMARKS.getText()));
+            jsonObject.addProperty("maintance", String.valueOf(ComboBoxMaintenance.getSelectedItem()));
+
+            String responseText =
+                executeHttpRequest("RestApiWeightBridge/resources/update", "POST", jsonObject.toString());
+            JSONObject responseObject = new JSONObject(responseText);
+            int status = responseObject.getInt("statusCode");
+            String message = responseObject.optString("message", "Unable to update weight entry.");
+            if (status == 200) {
+                JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
+                TXT_CreateDate.setText(getCurrentDate());
+                if (tareWeight.equals(grossWeight) || netWeight > 0) {
+                    TXT_FinealEnterBy.setText(userNamevalue);
+                    TXT_FinealEnterDate.setText(getCurrentDate());
+                    TXT_FinealEnterTime.setText(getCurrentTime());
                 }
-                JSONObject responseObject = new JSONObject(stringBuilder.toString());
-                int status = responseObject.getInt("statusCode");
-                String message = responseObject.getString("message");
-                if (status == 200) {
-                    JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
-                    TXT_CreateDate.setText(getCurrentDate());
-                    int grossWeight = Integer.valueOf(TXT_GrossWeight.getText().toString());
-                    Integer tareWeight = Integer.valueOf(TXT_TareWeight.getText().toString());
-                    if (tareWeight == grossWeight) {
-                        TXT_FinealEnterBy.setText(userNamevalue);
-                        TXT_FinealEnterDate.setText(getCurrentDate());
-                        TXT_FinealEnterTime.setText(getCurrentTime());
-                    }
-                    if (Integer.parseInt(TXT_NetWeight.getText()) > 0) {
-                        TXT_FinealEnterBy.setText(userNamevalue);
-                        TXT_FinealEnterDate.setText(getCurrentDate());
-                        TXT_FinealEnterTime.setText(getCurrentTime());
-                    }
-                    forPrint();
-                    TXT_SlipNo.setText(TXT_SlipNo.getText());
-                    disableValueAfterSave();
-                } else {
-                    JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
-                }
+                forPrint();
+                TXT_SlipNo.setText(TXT_SlipNo.getText());
+                disableValueAfterSave();
+            } else {
+                JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
             }
         } catch (Exception ex) {
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(null, ex.toString(), "Message", JOptionPane.INFORMATION_MESSAGE);
+            showApiErrorDialog("Failed to update weight entry", ex);
         }
     }
 
@@ -1803,14 +1768,13 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         wt_type = "G";
         //For QC testing comment
         comPoartMechineConnection("GrossBtn");
-        if (TXT_SlipNo.getText().trim() == null || TXT_SlipNo.getText().trim().isEmpty() ||
-            TXT_SlipNo.getText().trim().equals("")) {
+        if (isBlank(TXT_SlipNo.getText())) {
             TXT_TareWeight.setText("0");
         }
-        TXT_GrossWeight.setText(TXT_AutoWeight.getText().toString());
+        TXT_GrossWeight.setText(TXT_AutoWeight.getText());
         int netWeight = netWeightCalculate();
         TXT_NetWeight.setText(String.valueOf(netWeight));
-        if (Integer.parseInt(TXT_NetWeight.getText()) > 0) {
+        if (netWeight > 0) {
             TXT_FinealEnterBy.setText(userNamevalue);
             TXT_FinealEnterDate.setText(getCurrentDate());
             TXT_FinealEnterTime.setText(getCurrentTime());
@@ -1822,21 +1786,21 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         wt_type = "T";
         //For QC testing comment
         comPoartMechineConnection("TareBtn");
-        if (TXT_SlipNo.getText() == null || TXT_SlipNo.getText().isEmpty()) {
+        if (isBlank(TXT_SlipNo.getText())) {
             TXT_GrossWeight.setText("0");
         }
-        TXT_TareWeight.setText(TXT_AutoWeight.getText().toString());
+        TXT_TareWeight.setText(TXT_AutoWeight.getText());
         TXT_NetWeight.setText(String.valueOf(netWeightCalculate())); 
     }//GEN-LAST:event_BtnTareActionPerformed
 
     private void BtnPrintActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPrintActionPerformed
-        if (TXT_SlipNo.getText().trim().isEmpty() || TXT_SlipNo.getText().trim() == "" ||
-            TXT_SlipNo.getText().trim().equals("") || TXT_SlipNo.getText().trim().equalsIgnoreCase("0")) {
+        String slipNoText = safeTrim(TXT_SlipNo.getText());
+        if (slipNoText.isEmpty() || slipNoText.equalsIgnoreCase("0")) {
             JOptionPane.showMessageDialog(null, "Please Enter Slip No", "Message", JOptionPane.ERROR_MESSAGE);
             return;
         }
         try {
-            oncallApiVehicleSlipNo(TXT_SlipNo.getText().trim());
+            oncallApiVehicleSlipNo(slipNoText);
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -1855,9 +1819,10 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         } else {
             String codeValue = null;
             try {
-                codeValue = oncallApiVehicleTypeSubCode(selectedItem);
+                codeValue = fetchVehicleTypeSubCode(selectedItem);
                 System.out.println("codeValue from api--" + codeValue);
-            } catch (JSONException e) {
+            } catch (IOException | JSONException e) {
+                showApiErrorDialog("Failed to fetch vehicle code", e);
             }
 
             if (compVechileType.equalsIgnoreCase("N")) {
@@ -1990,10 +1955,8 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
             try {
                 trollyDeatilsApiCall();
-            } catch (IOException e) {
-                e.printStackTrace();
-            } catch (JSONException e) {
-                e.printStackTrace();
+            } catch (IOException | JSONException e) {
+                showApiErrorDialog("Failed to fetch trolley details", e);
             }
             onLoadDate();
         }
@@ -2067,13 +2030,12 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
     //    }
 
     public Integer netWeightCalculate() {
-        Integer netWeight = 0;
-        int grossWeight = Integer.valueOf(TXT_GrossWeight.getText().toString());
-        Integer tareWeight = Integer.valueOf(TXT_TareWeight.getText().toString());
-        if (grossWeight > 0 && tareWeight > 0) {
-            netWeight = grossWeight - tareWeight;
+        Integer grossWeight = parseWeightValue(TXT_GrossWeight.getText());
+        Integer tareWeight = parseWeightValue(TXT_TareWeight.getText());
+        if (grossWeight != null && tareWeight != null && grossWeight > 0 && tareWeight > 0) {
+            return grossWeight - tareWeight;
         }
-        return netWeight;
+        return 0;
     }
 
     public void resetValue() {
@@ -2103,6 +2065,7 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         BtnTare.setEnabled(true);
         ComboBoxMaintenance.setSelectedIndex(0);
         ComboBoxMaintenance.setEnabled(true);
+        btnEventName = "N";
     }
 
 
@@ -2147,6 +2110,7 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         BtnActionClear.setEnabled(true);
         BtnTare.setEnabled(true);
         BtnGross.setEnabled(true);
+        btnEventName = "N";
     }
 
     public void disableValueAfterSave() {
@@ -2330,78 +2294,217 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
     //    return "Y";
     //  }
 
+    private static final int API_CONNECT_TIMEOUT_MS = 10000;
+    private static final int API_READ_TIMEOUT_MS = 15000;
+
+    private String safeRaw(String text) {
+        return text == null ? "" : text;
+    }
+
+    private String safeTrim(String text) {
+        return text == null ? "" : text.trim();
+    }
+
+    private String safeUpper(String text) {
+        return text == null ? "" : text.toUpperCase();
+    }
+
+    private boolean isBlank(String text) {
+        return safeTrim(text).isEmpty();
+    }
+
+    private String executeHttpRequest(String endpointPath, String method, String jsonBody) throws IOException {
+        if (isBlank(url_string)) {
+            throw new MalformedURLException("Server URL is not configured.");
+        }
+        URL url = new URL(url_string + endpointPath);
+        HttpURLConnection con = (HttpURLConnection) url.openConnection();
+        try {
+            con.setRequestMethod(method);
+            con.setConnectTimeout(API_CONNECT_TIMEOUT_MS);
+            con.setReadTimeout(API_READ_TIMEOUT_MS);
+            con.setUseCaches(false);
+            con.setRequestProperty("User-Agent", "Mozilla/5.0");
+            con.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+            con.setRequestProperty("Pragma", "no-cache");
+            con.setRequestProperty("Expires", "0");
+
+            if (jsonBody != null) {
+                con.setRequestProperty("Content-Type", "application/json");
+                con.setRequestProperty("Accept", "application/json");
+                con.setDoOutput(true);
+                try (OutputStream os = con.getOutputStream()) {
+                    byte[] input = jsonBody.getBytes("utf-8");
+                    os.write(input, 0, input.length);
+                }
+            }
+
+            int responseCode = con.getResponseCode();
+            InputStream stream = (responseCode >= 200 && responseCode < 300)
+                ? con.getInputStream()
+                : con.getErrorStream();
+
+            StringBuilder responseBuilder = new StringBuilder();
+            if (stream != null) {
+                try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(stream, "utf-8"))) {
+                    String responseLine;
+                    while ((responseLine = bufferedReader.readLine()) != null) {
+                        responseBuilder.append(responseLine);
+                    }
+                }
+            }
+
+            String responseText = responseBuilder.toString().trim();
+            if (responseCode < 200 || responseCode >= 300) {
+                throw new IOException("Server returned HTTP " + responseCode +
+                                      (responseText.isEmpty() ? "" : " - " + responseText));
+            }
+            if (responseText.isEmpty()) {
+                throw new IOException("Empty response received from server.");
+            }
+            return responseText;
+        } finally {
+            con.disconnect();
+        }
+    }
+
+    private void showApiErrorDialog(String actionLabel, Exception ex) {
+        ex.printStackTrace();
+        String detail;
+        if (ex instanceof java.net.SocketTimeoutException) {
+            detail = "API request timed out. Server is not responding, please try again.";
+        } else if (ex instanceof java.net.ConnectException ||
+                   ex instanceof java.net.UnknownHostException ||
+                   ex instanceof java.net.NoRouteToHostException) {
+            detail = "Unable to connect to server. Please check network/API connection and try again.";
+        } else if (ex instanceof MalformedURLException) {
+            detail = "Invalid server URL configuration: " + ex.getMessage();
+        } else if (ex instanceof JSONException || ex instanceof com.google.gson.JsonSyntaxException) {
+            detail = "Invalid response received from server. Please try again.";
+        } else {
+            detail = !isBlank(ex.getMessage()) ? ex.getMessage() : ex.toString();
+        }
+        JOptionPane.showMessageDialog(null, actionLabel + ": " + detail, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private Integer parseWeightValue(String text) {
+        String trimmed = safeTrim(text);
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(trimmed);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private boolean isWeightFieldMatching(javax.swing.text.JTextComponent field, int comPortWeight,
+                                          boolean resetOnMismatch) {
+        Integer fieldWeight = parseWeightValue(field.getText());
+        if (fieldWeight == null || fieldWeight != comPortWeight) {
+            if (resetOnMismatch) {
+                field.setText("0");
+            }
+            JOptionPane.showMessageDialog(null, "Weight-bridge weight not match.", "Message",
+                                          JOptionPane.INFORMATION_MESSAGE);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean validateSaveWeights(int comPortWeight) {
+        if (btnEventName.equalsIgnoreCase("grossBtnCall") &&
+            !isWeightFieldMatching(TXT_GrossWeight, comPortWeight, true)) {
+            return false;
+        }
+        if (btnEventName.equalsIgnoreCase("tareBtnCall") &&
+            !isWeightFieldMatching(TXT_TareWeight, comPortWeight, true)) {
+            return false;
+        }
+        return isWeightFieldMatching(TXT_AutoWeight, comPortWeight, false);
+    }
+
+    private String failComPortRead(boolean isSaveCall, String saveMessage) {
+        if (isSaveCall) {
+            JOptionPane.showMessageDialog(null, saveMessage, "Message", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            TXT_AutoWeight.setText("0");
+        }
+        return "N";
+    }
+
     public String comPoartMechineConnection(String callBy) {
+        boolean isSaveCall = "SaveBtn".equalsIgnoreCase(callBy);
+
+        if (isSaveCall) {
+            Integer autoWeight = parseWeightValue(TXT_AutoWeight.getText());
+            if (autoWeight == null || autoWeight <= 0) {
+                JOptionPane.showMessageDialog(null, "Weight-bridge weight not match.", "Message",
+                                              JOptionPane.INFORMATION_MESSAGE);
+                return "N";
+            }
+        }
+
+        if (isBlank(comport_no)) {
+            JOptionPane.showMessageDialog(null, "COM port is not configured.", "Message",
+                                          JOptionPane.INFORMATION_MESSAGE);
+            if (!isSaveCall) {
+                TXT_AutoWeight.setText("0");
+            }
+            return "N";
+        }
+
         SerialPort port = SerialPort.getCommPort(comport_no);
         try {
             if (!port.openPort()) {
                 JOptionPane.showMessageDialog(null, "Failed to open port --" + port, "Message",
                                               JOptionPane.INFORMATION_MESSAGE);
+                if (!isSaveCall) {
+                    TXT_AutoWeight.setText("0");
+                }
                 return "N";
             }
             port.setComPortParameters(9600, 8, 1, 0); // Adjust these parameters as necessary
             port.setComPortTimeouts(SerialPort.TIMEOUT_READ_BLOCKING, 1000, 0);
-            if (port.openPort()) {
-                byte[] buffer = new byte[1024];
-                while (true) {
-                    int bytesRead = port.readBytes(buffer, buffer.length);
-                    if (bytesRead > 0) {
-                        String receivedData = new String(buffer, 0, bytesRead);
-                        String processedData = receivedData.replace("k", "");
-                        processedData = processedData.trim();
-                        String firstValue = processedData.split("\\s+")[0];
-                        int value = Integer.parseInt(firstValue);
 
-                        if (value > 0) {
-                            // JOptionPane.showMessageDialog(null, "Weight match: " + value, "Message", JOptionPane.INFORMATION_MESSAGE);
-                            if (callBy.equalsIgnoreCase("SaveBtn")) {
-                                if (btnEventName.equalsIgnoreCase("grossBtnCall")) {
-                                    int grossWeight = Integer.valueOf(TXT_GrossWeight.getText());
-                                    //  JOptionPane.showMessageDialog(null, "gross Weight  match: "+grossWeight+"-" + value, "Message", JOptionPane.INFORMATION_MESSAGE);
-                                    if (grossWeight != value) {
-                                        TXT_GrossWeight.setText("0");
-                                        String message = "Weight bridge weight not match.";
-                                        JOptionPane.showMessageDialog(null, message, "Message",
-                                                                      JOptionPane.INFORMATION_MESSAGE);
-                                        return "N";
-                                    }
-                                }
-                                if (btnEventName.equalsIgnoreCase("tareBtnCall")) {
-                                    int tareWeight = Integer.valueOf(TXT_TareWeight.getText());
-                                    //   JOptionPane.showMessageDialog(null, "tareWeight Weight  match: "+tareWeight+"-" + value, "Message", JOptionPane.INFORMATION_MESSAGE);
-                                    if (tareWeight != value) {
-                                        TXT_TareWeight.setText("0");
-                                        String message = "Weight bridge weight not match.";
-                                        JOptionPane.showMessageDialog(null, message, "Message",
-                                                                      JOptionPane.INFORMATION_MESSAGE);
-                                        return "N";
-                                    }
-                                }
-                            } else {
-                                TXT_AutoWeight.setText(firstValue);
-                            }
-                        } else {
-                            TXT_AutoWeight.setText("0");
-                            return "N";
-                        }
-                    }
-                    break;
-                }
-            } else {
-                JOptionPane.showMessageDialog(null, "Failed to open port: ", "Message",
-                                              JOptionPane.INFORMATION_MESSAGE);
-                return "N";
+            byte[] buffer = new byte[1024];
+            int bytesRead = port.readBytes(buffer, buffer.length);
+            if (bytesRead <= 0) {
+                return failComPortRead(isSaveCall, "No weight data received from COM port.");
             }
+
+            String receivedData = new String(buffer, 0, bytesRead);
+            String processedData = receivedData.replace("k", "").trim();
+            if (processedData.isEmpty()) {
+                return failComPortRead(isSaveCall, "Invalid weight data received from COM port.");
+            }
+
+            String firstValue = processedData.split("\\s+")[0];
+            Integer comPortWeight = parseWeightValue(firstValue);
+            if (comPortWeight == null || comPortWeight <= 0) {
+                return failComPortRead(isSaveCall, "Weight-bridge weight not match.");
+            }
+
+            if (isSaveCall) {
+                return validateSaveWeights(comPortWeight) ? "Y" : "N";
+            }
+
+            TXT_AutoWeight.setText(firstValue);
+            return "Y";
         } catch (Exception ex) {
             ex.printStackTrace();
-            String message = "Failed to open port: " + ex.toString();
-            JOptionPane.showMessageDialog(null, message, "Message", JOptionPane.INFORMATION_MESSAGE);
-            TXT_AutoWeight.setText("0");
-            port.closePort();
+            JOptionPane.showMessageDialog(null, "Failed to open port: " + ex.toString(), "Message",
+                                          JOptionPane.INFORMATION_MESSAGE);
+            if (!isSaveCall) {
+                TXT_AutoWeight.setText("0");
+            }
             return "N";
         } finally {
-            port.closePort();
+            if (port != null && port.isOpen()) {
+                port.closePort();
+            }
         }
-        return "Y";
     }
 
     public void forPrint() {
@@ -2428,98 +2531,60 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
         suggestionsListVehicleNo = new ArrayList<>();
         suggestionsListTrollyNo = new ArrayList<>();
         try {
-            //quality
-            // URL obj = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/vehicleType?machineCode=" + machinecode);
-            //prd
-            // URL obj =new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/vehicleType?machineCode=" + machinecode);
-            String urlValue = url_string + "RestApiWeightBridge/resources/vehicleType?machineCode=" + machinecode + "";
-            URL url = new URL(urlValue);
-            HttpURLConnection con = (HttpURLConnection) url.openConnection();
-            con.setRequestMethod("GET");
-            con.setRequestProperty("User-Agent", "Mozilla/5.0");
-            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(con.getInputStream()));
-            StringBuilder stringBuilder = new StringBuilder();
-            String inputLine = null;
-            while ((inputLine = bufferedReader.readLine()) != null) {
-                stringBuilder.append(inputLine);
-            }
-            bufferedReader.close();
+            String responseText =
+                executeHttpRequest("RestApiWeightBridge/resources/vehicleType?machineCode=" + machinecode, "GET", null);
             Gson gson = new Gson();
-            ApiResponse apiResponse = gson.fromJson(stringBuilder.toString(), ApiResponse.class);
-
-            for (VehicleType vehicleType : apiResponse.getVehicleTypeList()) {
-                VechileTypejComboBox.addItem(vehicleType.getSubtypeDesc());
-                itemList.add(new Item(vehicleType.getSubtypeDesc(), vehicleType.getWeighingRate()));
-                itemCodeList.add(new Item(vehicleType.getSubtypeDesc(), vehicleType.getCode()));
-                itemCodeNameList.add(new Item(vehicleType.getCode(), vehicleType.getSubtypeDesc()));
+            ApiResponse apiResponse = gson.fromJson(responseText, ApiResponse.class);
+            if (apiResponse == null) {
+                JOptionPane.showMessageDialog(null, "Empty vehicle type data received from server.", "Error",
+                                              JOptionPane.ERROR_MESSAGE);
+                return;
             }
 
-            for (Autosuggest autosuggest : apiResponse.getAutosuggestList()) {
-                if (autosuggest.getParty() != null) {
-                    suggestionsListParty.add(autosuggest.getParty());
-                }
-                if (autosuggest.getProduct() != null) {
-                    suggestionsListProduct.add(autosuggest.getProduct());
-                }
-                if (autosuggest.getRemarks() != null) {
-                    // suggestionsListRemarks.add(autosuggest.getRemarks());
-
-
-
-
-
-                }
-                if (autosuggest.getVehicleNo() != null) {
-                    suggestionsListVehicleNo.add(autosuggest.getVehicleNo());
-                }
-                if (autosuggest.getTrollyNo() != null) {
-                    suggestionsListTrollyNo.add(autosuggest.getTrollyNo());
+            if (apiResponse.getVehicleTypeList() != null) {
+                for (VehicleType vehicleType : apiResponse.getVehicleTypeList()) {
+                    VechileTypejComboBox.addItem(vehicleType.getSubtypeDesc());
+                    itemList.add(new Item(vehicleType.getSubtypeDesc(), vehicleType.getWeighingRate()));
+                    itemCodeList.add(new Item(vehicleType.getSubtypeDesc(), vehicleType.getCode()));
+                    itemCodeNameList.add(new Item(vehicleType.getCode(), vehicleType.getSubtypeDesc()));
                 }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+
+            if (apiResponse.getAutosuggestList() != null) {
+                for (Autosuggest autosuggest : apiResponse.getAutosuggestList()) {
+                    if (autosuggest.getParty() != null) {
+                        suggestionsListParty.add(autosuggest.getParty());
+                    }
+                    if (autosuggest.getProduct() != null) {
+                        suggestionsListProduct.add(autosuggest.getProduct());
+                    }
+                    if (autosuggest.getRemarks() != null) {
+                        // suggestionsListRemarks.add(autosuggest.getRemarks());
+                    }
+                    if (autosuggest.getVehicleNo() != null) {
+                        suggestionsListVehicleNo.add(autosuggest.getVehicleNo());
+                    }
+                    if (autosuggest.getTrollyNo() != null) {
+                        suggestionsListTrollyNo.add(autosuggest.getTrollyNo());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            showApiErrorDialog("Failed to load vehicle types", e);
         }
     }
 
     public void oncallApiVehicleSlipNo(String vechileNo, String slipNo) {
         List<VehicleDetails> filteredList = null;
         try {
-            //  URL obj = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/vehicleDetails");
-            // URL obj = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/vehicleDetails");
-            //           String urlValue=url_string+"RestApiWeightBridge/resources/vehicleDetails";
-            //           URL url= new URL(urlValue);
-            //            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            //            connection.setRequestMethod("GET");
-            //            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
-            //            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            //            String inputLine;
-            //            StringBuilder stringBuilder = new StringBuilder();
-            //            while ((inputLine = bufferedReader.readLine()) != null) {
-            //                stringBuilder.append(inputLine);
-            //            }
-            //            bufferedReader.close();
-            String urlValue = url_string + "RestApiWeightBridge/resources/vehicleDetails";
-            URL url = new URL(urlValue);
-
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setUseCaches(false);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
-            connection.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
-            connection.setRequestProperty("Pragma", "no-cache");
-            connection.setRequestProperty("Expires", "0");
-            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            String inputLine;
-            StringBuilder stringBuilder = new StringBuilder();
-            while ((inputLine = bufferedReader.readLine()) != null) {
-                stringBuilder.append(inputLine);
-            }
-            bufferedReader.close();
-            connection.disconnect();
+            String responseText = executeHttpRequest("RestApiWeightBridge/resources/vehicleDetails", "GET", null);
 
             Gson gson = new Gson();
-            ApiResponse apiResponse = gson.fromJson(stringBuilder.toString(), ApiResponse.class);
-            List<VehicleDetails> vehicleDetailsList = apiResponse.getVehicleDetailsList();
+            ApiResponse apiResponse = gson.fromJson(responseText, ApiResponse.class);
+            List<VehicleDetails> vehicleDetailsList =
+                (apiResponse != null && apiResponse.getVehicleDetailsList() != null)
+                ? apiResponse.getVehicleDetailsList()
+                : new ArrayList<>();
             // If vehicleNo is not null, filter the list directly without using a loop
             // List<VehicleDetails> filteredList = new ArrayList<>();
             filteredList = new ArrayList<>();
@@ -2594,8 +2659,8 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
                     resetValue();
                 }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+        } catch (Exception e) {
+            showApiErrorDialog("Failed to fetch vehicle details", e);
         }
 
         //        if (filteredList.size() <= 0) {
@@ -2994,32 +3059,15 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
             return;
         }
         try {
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/trollyDtl");
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/trollyDtl");
-            String urlValue = url_string + "RestApiWeightBridge/resources/trollyDtl";
-            URL url = new URL(urlValue);
-            HttpURLConnection con = (HttpURLConnection) url.openConnection();
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Content-Type", "application/json");
-            con.setRequestProperty("Accept", "application/json");
-            con.setDoOutput(true);
             String jsonInputString =
-                "{\"vechileNo\":\"" + TXT_VechileNo.getText().trim().toUpperCase() + "\",\"trolly\":\"" + TXT_TrollyNo.getText().trim().toUpperCase() + "\"}";
-            try (OutputStream os = con.getOutputStream()) {
-                byte[] input = jsonInputString.getBytes("utf-8");
-                os.write(input, 0, input.length);
-            }
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
-                StringBuilder response = new StringBuilder();
-                String responseLine = null;
-                while ((responseLine = br.readLine()) != null) {
-                    response.append(responseLine.trim());
-                }
-                String jsonResponse = response.toString();
+                "{\"vechileNo\":\"" + safeTrim(TXT_VechileNo.getText()).toUpperCase() + "\",\"trolly\":\"" +
+                safeTrim(TXT_TrollyNo.getText()).toUpperCase() + "\"}";
+            String jsonResponse =
+                executeHttpRequest("RestApiWeightBridge/resources/trollyDtl", "POST", jsonInputString);
 
-                System.out.println("jsonResponse--" + jsonResponse.length() + "jsonResponse---" + jsonResponse.trim());
+            System.out.println("jsonResponse--" + jsonResponse.length() + "jsonResponse---" + jsonResponse.trim());
 
-                jsonObject = new JSONObject(jsonResponse);
+            jsonObject = new JSONObject(jsonResponse);
                 if (jsonObject == null) {
                     onLoad();
                     onLoadDate();
@@ -3032,17 +3080,28 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
                     TXT_SlipNo.setEnabled(true);
                     return;
                 }
+            
+            String jsonMachineNo = jsonObject.optString("machine_no", "").trim();
+            String txtMachineNo = TXT_Machine.getText().toString().trim();
+
+            if ("Y".equalsIgnoreCase(bypass_flag) && !jsonMachineNo.equalsIgnoreCase(txtMachineNo)) {
+                onLoad();
+                onLoadDate();
+                resetValue();
+                TXT_FinealEnterBy.setText(null);
+                TXT_FinealEnterDate.setText(null);
+                TXT_FinealEnterTime.setText(null);
+                TXT_SlipNo.setText(null);
+                TXT_VechileNo.setEnabled(true);
+                TXT_SlipNo.setEnabled(true);
+                return;
+            } 
                 if (jsonObject.getString("slip_no") != "0") {
                     TXT_SlipNo.setText(jsonObject.getString("slip_no"));
                 }
 
                 if (jsonObject.getString("machine_no") != "0") {
                     // TXT_Machine.setText(jsonObject.getString("machine_no"));
-
-
-
-
-
 
                 }
                 if (jsonObject.getString("trolly_req") != "0") {
@@ -3169,8 +3228,10 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
                     VechileTypejComboBox.setEnabled(false);
                     ComboBoxChargeApplied.setEnabled(false);
                 }
-            }
+            
+            
         } catch (MalformedURLException e) {
+            showApiErrorDialog("Failed to fetch trolley details", e);
         }
     }
 
@@ -3424,33 +3485,12 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
 
     public void oncallApiVehicleSlipNo(String slipNo) throws JSONException {
         try {
-            // URL url = new URL("http://182.16.9.100:7003/RestApiWeightBridge/resources/printslip");
-            // URL url = new URL("http://10.0.6.204:7003/RestApiWeightBridge/resources/printslip");
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/printslip");
-            //  URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/printslip");
-            String urlValue = url_string + "RestApiWeightBridge/resources/printslip";
-            URL url = new URL(urlValue);
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setDoOutput(true);
             JsonObject jsonObject = new JsonObject();
             jsonObject.addProperty("slipNo", slipNo);
-            try (OutputStream outputStream = connection.getOutputStream()) {
-                byte[] input = jsonObject.toString().getBytes("utf-8");
-                outputStream.write(input, 0, input.length);
-            }
-            StringBuilder response = null;
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
-                String inputLine;
-                response = new StringBuilder();
-                while ((inputLine = in.readLine()) != null) {
-                    response.append(inputLine);
-                }
-            }
+            String responseText =
+                executeHttpRequest("RestApiWeightBridge/resources/printslip", "POST", jsonObject.toString());
 
-            JSONArray jsonArray = new JSONArray(response.toString());
+            JSONArray jsonArray = new JSONArray(responseText);
             if (jsonArray.length() <= 0) {
                 JOptionPane.showMessageDialog(null, "Please Enter Valid Slip No", "Message",
                                               JOptionPane.INFORMATION_MESSAGE);
@@ -3670,80 +3710,53 @@ public class WeightMechineJFrame extends javax.swing.JFrame {
                 resetValueAfterPrint();
             }
         } catch (IOException e) {
-            System.err.println("Error during API call: " + e.getMessage());
-            e.printStackTrace();
+            showApiErrorDialog("Failed to fetch print slip details", e);
         } catch (JRException ex) {
             JOptionPane.showMessageDialog(null, ex.toString(), "Message", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    public String oncallApiVehicleTypeSubCode(String subTypeName) throws JSONException {
-        // Try-catch block to handle potential IOExceptions and other exceptions
-        List<PrintSlipDetails> filteredList = null;
-        try {
-            // URL url = new URL("http://10.0.6.171:9090/RestApiWeightBridge/resources/vehicleCode");
-            String urlValue = url_string + "RestApiWeightBridge/resources/vehicleCode";
-            URL url = new URL(urlValue);
-            HttpURLConnection con = (HttpURLConnection) url.openConnection();
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Content-Type", "application/json");
-            con.setRequestProperty("Accept", "application/json");
-            con.setDoOutput(true);
+    private String fetchVehicleTypeSubCode(String subTypeName) throws IOException, JSONException {
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("subTypeName", subTypeName);
 
-            JsonObject jsonObject = new JsonObject();
-            jsonObject.addProperty("subTypeName", subTypeName);
-
-
-            // Convert JsonObject to JSON string
-            String jsonInputString = jsonObject.toString();
-
-            try (OutputStream os = con.getOutputStream()) {
-                byte[] input = jsonInputString.getBytes("utf-8");
-                os.write(input, 0, input.length);
-            }
-
-            // Read the response from the input stream
-            BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()));
-            String inputLine;
-            StringBuilder response = new StringBuilder(); // Use StringBuilder for efficient string concatenation
-            // Read the response line by line
-            while ((inputLine = in.readLine()) != null) {
-                response.append(inputLine);
-            }
-            // Close the BufferedReader
-            in.close();
-            // Convert the response to a string
-            String jsonResponse = response.toString();
-            System.out.println("jsonResponse--" + jsonResponse);
-            JSONArray jsonArray = new JSONArray(jsonResponse);
-            int count = jsonArray.length();
-            if (count <= 0) {
-                JOptionPane.showMessageDialog(null, "Vehicle type not maintaine", "Message",
-                                              JOptionPane.INFORMATION_MESSAGE);
-                return null;
-            }
-
-            // Loop through each element in the array (each vehicle entry)
-            for (int i = 0; i < jsonArray.length(); i++) {
-                JSONObject rs = jsonArray.getJSONObject(i);
-                try {
-                    if (rs.getString("code") != null) {
-                        vechileCode = rs.getString("code").toUpperCase();
-                    }
-                } catch (Exception ex) {
-                }
-                try {
-                    if (rs.getString("subtype_desc") != null) {
-                    }
-                } catch (Exception ex) {
-                }
-            }
-        } catch (IOException e) {
-            // Print the exception message if an error occurs
-            System.err.println("Error during API call: " + e.getMessage());
-            e.printStackTrace();
+        String jsonResponse =
+            executeHttpRequest("RestApiWeightBridge/resources/vehicleCode", "POST", jsonObject.toString());
+        System.out.println("jsonResponse--" + jsonResponse);
+        JSONArray jsonArray = new JSONArray(jsonResponse);
+        int count = jsonArray.length();
+        if (count <= 0) {
+            JOptionPane.showMessageDialog(null, "Vehicle type not maintaine", "Message",
+                                          JOptionPane.INFORMATION_MESSAGE);
+            return null;
         }
-        return vechileCode;
+
+        String resolvedCode = null;
+        for (int i = 0; i < jsonArray.length(); i++) {
+            JSONObject rs = jsonArray.getJSONObject(i);
+            try {
+                if (rs.getString("code") != null) {
+                    resolvedCode = rs.getString("code").toUpperCase();
+                    vechileCode = resolvedCode;
+                }
+            } catch (Exception ex) {
+            }
+            try {
+                if (rs.getString("subtype_desc") != null) {
+                }
+            } catch (Exception ex) {
+            }
+        }
+        return resolvedCode;
+    }
+
+    public String oncallApiVehicleTypeSubCode(String subTypeName) throws JSONException {
+        try {
+            return fetchVehicleTypeSubCode(subTypeName);
+        } catch (IOException e) {
+            showApiErrorDialog("Failed to fetch vehicle code", e);
+            return null;
+        }
     }
 
 }
